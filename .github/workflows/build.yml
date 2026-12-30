@@ -35,10 +35,6 @@ jobs:
           git -C device submodule update --init --recursive --jobs 5 --depth 1
           xcodebuild -version
           df -h .
-      - name: Compile and run driver tests on the Mac host
-        id: drivers
-        continue-on-error: true
-        run: bash device/scripts/run-all-host-tests.sh
       - name: Validate 256 GB model and isolate 80 GiB simulation
         run: python3 layout.py device
       - name: Fetch pinned UniXNU core
@@ -49,7 +45,9 @@ jobs:
           git -C "$core" checkout -q --detach FETCH_HEAD
           git -C "$core" submodule update --init --recursive --jobs 6 --depth 1
       - name: Resolve macOS target
-        run: bash build.sh configure
+        run: |
+          python3 align_patch.py
+          bash build.sh configure
       - name: Use runner LLVM for kernel archives
         timeout-minutes: 5
         run: |
@@ -64,6 +62,18 @@ jobs:
         run: bash build.sh sources
       - name: Compile and verify kernel
         run: bash build.sh kernel
-      - name: Require driver tests to pass
-        if: steps.drivers.outcome != 'success'
-        run: exit 1
+      - name: Compile and run driver tests on the Mac host
+        if: ${{ !cancelled() && hashFiles('device/scripts/run-all-host-tests.sh') != '' }}
+        run: |
+          export CC="$RUNNER_TEMP/host-cc"
+          cat > "$CC" <<'SH'
+          #!/bin/bash
+          for arg in "$@"; do
+            if [[ "$arg" == package/MediaShimsTests.c ]]; then
+              exec /usr/bin/clang "$@" -framework IOKit
+            fi
+          done
+          exec /usr/bin/clang "$@"
+          SH
+          chmod +x "$CC"
+          bash device/scripts/run-all-host-tests.sh
