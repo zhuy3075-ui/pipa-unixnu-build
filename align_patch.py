@@ -20,3 +20,15 @@ added = ["+" + ("\t\t" if i in range(1,5) else "\t") + s.lstrip() for i,s in enu
 result = target[:hunk] + [target[hunk].replace("+9798,11", "+9798,12")]
 result += [" " + s for s in context[:3]] + ["-" + context[3]] + added + [" " + s for s in context[4:]]
 device.write_text("\n".join(result) + "\n", encoding="utf-8", newline="\n")
+
+# Upstream now names the same masked interrupt ID. Keep the current IRQ storm protection.
+cpu = Path("unixnu-deps/UniXNU/drivers/ArmCpu/ArmCpu.cpp").read_text()
+recipe = Path("device/scripts/build-pipa-armcpu.py")
+script = recipe.read_text()
+mask = "(id & 0xffffff)"
+if cpu.count("const uint32_t intid = static_cast<uint32_t> " + mask + ";") != 1 or script.count(mask) != 4:
+    raise SystemExit("Unrecognized IRQ mapping")
+script = script.replace(mask, "intid")
+if cpu.count("gSpiIpi && intid >= kIpiSpiBase && intid < kIpiSpiBase + ARMCPU_SMP_SLOTS") != 1:
+    raise SystemExit("Unexpected ArmCpu SPI bounds")
+recipe.write_text(script, encoding="utf-8", newline="\n")

@@ -69,6 +69,9 @@ jobs:
           cat > "$CC" <<'SH'
           #!/bin/bash
           for arg in "$@"; do
+            if [[ "$arg" == drivers/PipaHakiosMetal/A650ShaderCacheTests.c ]]; then
+              exec /usr/bin/clang -D_DARWIN_C_SOURCE "$@"
+            fi
             if [[ "$arg" == package/MediaShimsTests.c ]]; then
               exec /usr/bin/clang "$@" -framework IOKit
             fi
