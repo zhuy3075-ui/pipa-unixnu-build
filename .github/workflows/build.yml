@@ -1,0 +1,59 @@
+name: Pipa macOS kernel
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pipa-macos
+  cancel-in-progress: false
+jobs:
+  compile:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/test'
+    runs-on: macos-26
+    timeout-minutes: 65
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fetch pinned pipa sources
+        run: |
+          git init -q device
+          git -C device fetch --depth 1 https://github.com/DevEslam1/UniXNU-pipa-macos27.git a45eb59b566925bd4a76c9619e3f85cfb310290c
+          git -C device checkout -q --detach FETCH_HEAD
+          git -C device submodule update --init --recursive --jobs 5 --depth 1
+          xcodebuild -version
+          df -h .
+      - name: Compile and run driver tests on the Mac host
+        id: drivers
+        continue-on-error: true
+        run: bash device/scripts/run-all-host-tests.sh
+      - name: Validate 256 GB model and isolate 80 GiB simulation
+        run: python3 layout.py device
+      - name: Fetch pinned UniXNU core
+        run: |
+          core=unixnu-deps/UniXNU
+          git init -q "$core"
+          git -C "$core" fetch --depth 1 https://github.com/UniXNU/UniXNU.git bd69c18a676cbd106c6b0ec2ca0903cbbac884a1
+          git -C "$core" checkout -q --detach FETCH_HEAD
+          git -C "$core" submodule update --init --recursive --jobs 6 --depth 1
+      - name: Resolve macOS target
+        run: bash build.sh configure
+      - name: Install build tools on ephemeral Mac
+        run: |
+          brew install llvm lld mtools dtc cmake ninja pkgconf bison zstd openssl@3
+          if ! command -v unifdef >/dev/null; then brew install unifdef; fi
+          df -h .
+      - name: Fetch XNU and Apple IPSW components
+        run: bash build.sh sources
+      - name: Compile and verify kernel
+        run: bash build.sh kernel
+      - name: Require driver tests to pass
+        if: steps.drivers.outcome != 'success'
+        run: exit 1
