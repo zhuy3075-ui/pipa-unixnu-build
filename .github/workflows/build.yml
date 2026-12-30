@@ -50,10 +50,15 @@ jobs:
           git -C "$core" submodule update --init --recursive --jobs 6 --depth 1
       - name: Resolve macOS target
         run: bash build.sh configure
-      - name: Install build tools on ephemeral Mac
+      - name: Use runner LLVM for kernel archives
+        timeout-minutes: 5
         run: |
-          brew install llvm lld mtools dtc cmake ninja pkgconf bison zstd openssl@3
+          llvm="$(brew --prefix llvm@20)/bin"
+          "$llvm/clang" --version
+          echo "$llvm" >> "$GITHUB_PATH"
+          if ! command -v ninja >/dev/null; then python3 -m pip install --only-binary=:all: ninja; fi
           if ! command -v unifdef >/dev/null; then brew install unifdef; fi
+          for exe in git make cmake ninja unifdef xcodebuild compression_tool; do command -v "$exe"; done
           df -h .
       - name: Fetch XNU and Apple IPSW components
         run: bash build.sh sources
