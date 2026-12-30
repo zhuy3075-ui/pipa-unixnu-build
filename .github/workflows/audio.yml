@@ -1,0 +1,33 @@
+name: Pipa CoreAudio
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pipa-audio
+  cancel-in-progress: false
+jobs:
+  audio:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/test'
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - name: Fetch pinned device code
+        run: |
+          git init -q device
+          git -C device fetch --depth 1 https://github.com/DevEslam1/UniXNU-pipa-macos27.git a45eb59b566925bd4a76c9619e3f85cfb310290c
+          git -C device checkout -q --detach FETCH_HEAD
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+      - name: Cross-compile PipaAudio for macOS ARM64e
+        run: |
+          python3 device/scripts/build-pipa-audio-hal.py "$RUNNER_TEMP/audio" arm64e-apple-macos27.0
+          driver="$RUNNER_TEMP/audio/PipaAudio.driver"
+          file "$driver/Contents/MacOS/PipaAudio" | grep -i arm64e
+          codesign --verify --strict "$driver"
+          shasum -a 256 "$driver/Contents/MacOS/PipaAudio"
+      - name: Compile and execute audio board tests
+        working-directory: device
+        run: |
+          clang -std=c11 -O2 -Wall -Wextra -Werror package/AudioTests.c -o "$RUNNER_TEMP/audio-tests"
+          "$RUNNER_TEMP/audio-tests"

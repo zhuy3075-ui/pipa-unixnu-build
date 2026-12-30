@@ -6,6 +6,8 @@
 在公开仓库的 Actions 页面选择 Pipa macOS kernel，手动运行 test 分支。仅使用标准 macos-26，单次上限 65 分钟。工作流不启用缓存、不上传二进制文件、不读取设备或个人凭据。运行日志公开。
 
 ## 验证
+独立的 Pipa CoreAudio 工作流使用标准 macos-26-intel 交叉编译 ARM64e 音频插件，验证签名和架构，并在主机上执行音频板级测试。上限 12 分钟。它与内核构建分别计结果。
+
 查看驱动测试输出和内核步骤的文件类型、SHA-256。只有两者通过才算成功。工具链或外部依赖失败时查看第一个失败步骤。运行结束后临时文件随运行器一起销毁。
 
 layout.py 使用 [pipa 设备仓库](https://github.com/DevEslam1/UniXNU-pipa-macos27) 的 256 GB 模拟布局，仅在临时源码副本修改两项地址。请勿将模拟值直接用于设备。构建基于 [UniXNU](https://github.com/UniXNU/UniXNU)，版本固定在工作流中。成功编译不代表已具备固件、APFS 系统卷、Data 初始化镜像或真机启动能力。
