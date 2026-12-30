@@ -3,7 +3,7 @@
 在 GitHub Actions 的标准 macOS 运行器上为 pipa（SM8250-AC）编译驱动主机测试和 macOS 27.3 的 XNU 内核。实验阶段，无可刷镜像。
 
 ## 运行
-在公开仓库的 Actions 页面选择 Pipa macOS kernel，手动运行 test 分支。仅使用标准 macos-26，单次上限 65 分钟。工作流不启用缓存、不上传二进制文件、不读取设备或个人凭据。运行日志公开。
+在公开仓库的 Actions 页面选择 Pipa macOS kernel，手动运行 test 分支。默认使用标准 macos-26，勾选 Intel 时使用标准 macos-26-intel 交叉编译。单次上限 65 分钟。工作流不启用缓存、不上传二进制文件、不读取设备或个人凭据。运行日志公开。
 
 ## 验证
 独立的 Pipa CoreAudio 工作流使用标准 macos-26-intel 交叉编译 ARM64e 音频插件，验证签名和架构，并在主机上执行音频板级测试。上限 12 分钟。它与内核构建分别计结果。

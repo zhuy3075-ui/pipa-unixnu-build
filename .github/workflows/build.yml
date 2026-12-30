@@ -1,15 +1,20 @@
 name: Pipa macOS kernel
 on:
   workflow_dispatch:
+    inputs:
+      intel:
+        description: Cross-compile on a standard Intel Mac
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: pipa-macos
+  group: pipa-macos-${{ inputs.intel }}
   cancel-in-progress: false
 jobs:
   compile:
     if: github.event.repository.private == false && github.ref == 'refs/heads/test'
-    runs-on: macos-26
+    runs-on: ${{ inputs.intel && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 65
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
